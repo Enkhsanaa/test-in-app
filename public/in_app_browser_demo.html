@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>In-App Browser Demo - mongoltest.mn</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f5f5;
+            text-align: center;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 20px;
+        }
+
+        .status {
+            padding: 15px;
+            border-radius: 4px;
+            margin: 20px 0;
+            font-weight: 500;
+        }
+
+        .status.in-app {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .status.normal {
+            background-color: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+
+        .info {
+            background-color: #f8f9fa;
+            color: #6c757d;
+            border: 1px solid #dee2e6;
+            padding: 15px;
+            border-radius: 4px;
+            margin: 20px 0;
+            text-align: left;
+        }
+
+        .redirect-info {
+            background-color: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeaa7;
+            padding: 15px;
+            border-radius: 4px;
+            margin: 20px 0;
+        }
+
+        .user-agent {
+            background-color: #e9ecef;
+            color: #495057;
+            padding: 10px;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 12px;
+            word-break: break-all;
+            margin: 20px 0;
+        }
+
+        .browser-list {
+            background-color: #e3f2fd;
+            color: #1565c0;
+            border: 1px solid #bbdefb;
+            padding: 15px;
+            border-radius: 4px;
+            margin: 20px 0;
+            text-align: left;
+        }
+
+        .browser-list ul {
+            margin: 10px 0;
+            padding-left: 20px;
+        }
+
+        .browser-list li {
+            margin: 5px 0;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>🌐 In-App Browser Demo</h1>
+
+        <div id="status" class="status">
+            Detecting browser type...
+        </div>
+
+        <div class="info">
+            <strong>How it works:</strong>
+            <ul style="text-align: left;">
+                <li>If opened in Facebook, Instagram, or other in-app browsers → Shows external browser opener UI</li>
+                <li>If opened in regular browser (Chrome, Safari, etc.) → Redirects directly to mongoltest.mn</li>
+                <li>The script automatically detects the browser type and acts accordingly</li>
+                <li><strong>NEW:</strong> Tries multiple external browsers with fallback to default browser</li>
+            </ul>
+        </div>
+
+        <div class="browser-list">
+            <strong>Supported External Browsers (in priority order):</strong>
+            <ul>
+                <li>Chrome (googlechrome://)</li>
+                <li>Safari (iOS only - x-web-search://)</li>
+                <li>Firefox (firefox://)</li>
+                <li>Edge (microsoft-edge://)</li>
+                <li>Opera (opera://)</li>
+                <li>Samsung Internet (samsunginternet://)</li>
+                <li>Default browser (fallback)</li>
+            </ul>
+        </div>
+
+        <div class="redirect-info">
+            <strong>Target URL:</strong> https://mongoltest.mn
+        </div>
+
+        <div class="user-agent">
+            <strong>Your User Agent:</strong><br>
+            <span id="userAgent"></span>
+        </div>
+
+        <div id="manualControls" style="display: none;">
+            <h3>Manual Controls (for testing)</h3>
+            <button onclick="showExternalBrowserUI()"
+                style="background: #4285f4; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; margin: 5px;">
+                Show External Browser UI
+            </button>
+            <button onclick="redirectNow()"
+                style="background: #28a745; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; margin: 5px;">
+                Redirect to mongoltest.mn
+            </button>
+            <button onclick="testBrowserDetection()"
+                style="background: #ffc107; color: #212529; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; margin: 5px;">
+                Test Browser Detection
+            </button>
+        </div>
+    </div>
+
+    <script src="chrome_opener.js"></script>
+    <script>
+        // Display user agent for debugging
+        document.getElementById('userAgent').textContent = navigator.userAgent;
+
+        // Show manual controls for testing
+        document.getElementById('manualControls').style.display = 'block';
+
+        function showExternalBrowserUI() {
+            const opener = new ChromeOpener();
+            const ui = opener.createChromeOpenerUI("Open mongoltest.mn in External Browser?");
+            document.body.innerHTML = '';
+            document.body.appendChild(ui);
+        }
+
+        function redirectNow() {
+            window.location.href = 'https://mongoltest.mn';
+        }
+
+        function testBrowserDetection() {
+            const opener = new ChromeOpener();
+            const browsers = opener.getAvailableBrowsers();
+
+            let message = 'Available browsers for this device:\n';
+            browsers.forEach(browser => {
+                message += `- ${browser.name} (${browser.scheme})\n`;
+            });
+
+            alert(message);
+        }
+
+        // Override autoInit to show status instead of auto-redirecting
+        const originalAutoInit = ChromeOpener.prototype.autoInit;
+        ChromeOpener.prototype.autoInit = function () {
+            const isInApp = this.isInAppBrowser();
+            const statusEl = document.getElementById('status');
+
+            if (isInApp) {
+                statusEl.textContent = '✅ In-app browser detected! External browser opener UI will be shown.';
+                statusEl.className = 'status in-app';
+
+                // Show the UI after a delay for demo purposes
+                setTimeout(() => {
+                    const ui = this.createChromeOpenerUI("Open mongoltest.mn in External Browser?");
+                    document.body.innerHTML = '';
+                    document.body.appendChild(ui);
+                }, 3000);
+            } else {
+                statusEl.textContent = '🌐 Regular browser detected. Would redirect to mongoltest.mn normally.';
+                statusEl.className = 'status normal';
+            }
+
+            return isInApp;
+        };
+
+        // Initialize after a short delay to show the detection process
+        setTimeout(() => {
+            const opener = new ChromeOpener();
+            opener.autoInit();
+        }, 1000);
+    </script>
+</body>
+
+</html>
